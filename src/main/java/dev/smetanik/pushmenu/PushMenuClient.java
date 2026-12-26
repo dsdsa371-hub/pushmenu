@@ -23,7 +23,7 @@ public class PushMenuClient implements ClientModInitializer {
     private static final String COMMAND = "push";
 
     private static final StyleSpriteSource FONT =
-            new StyleSpriteSource.Font(Identifier.of("pushmenu", "nice"));
+            new StyleSpriteSource.Font(Identifier.of("pushmenu", "hint"));
 
     @Override
     public void onInitializeClient() {
@@ -55,26 +55,13 @@ public class PushMenuClient implements ClientModInitializer {
 
         Text label = Text.literal("/" + COMMAND + " " + name)
                 .setStyle(Style.EMPTY.withFont(FONT));
-        int w = mc.textRenderer.getWidth(label) + 14;
-        int h = 17;
+        int w = mc.textRenderer.getWidth(label) + 18;
+        int h = 20;
         int x = Math.min(mouseX + 10, ctx.getScaledWindowWidth() - w - 2);
         int y = Math.max(mouseY - h - 2, 2);
 
-        roundedRect(ctx, x, y, w, h, 6, 0xA0000000);
-        ctx.drawTextWithShadow(mc.textRenderer, label, x + 7, y + 4, 0xFFFFFFFF);
-    }
-
-    /** Прямоугольник с закруглёнными углами, рисуется по строкам. */
-    private void roundedRect(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
-        for (int row = 0; row < h; row++) {
-            int inset = 0;
-            int d = row < r ? r - row : (row >= h - r ? row - (h - r - 1) : 0);
-            if (d > 0) {
-                double dy = d - 0.5;
-                inset = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
-            }
-            ctx.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
-        }
+        Shapes.pill(ctx, x, y, w, h, 0xA8000000);
+        ctx.drawText(mc.textRenderer, label, x + 9, y + 6, 0xFFFFFFFF, false);
     }
 
     /** Ник игрока из сообщения под мышкой или null. */
