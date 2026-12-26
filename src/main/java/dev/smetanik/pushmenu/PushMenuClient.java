@@ -9,6 +9,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -18,56 +22,58 @@ public class PushMenuClient implements ClientModInitializer {
     /** Команда без слэша. */
     private static final String COMMAND = "push";
 
-    private String target;
-    private int menuX, menuY, menuW;
-    private static final int MENU_H = 14;
+    private static final StyleSpriteSource FONT =
+            new StyleSpriteSource.Font(Identifier.of("pushmenu", "nice"));
 
     @Override
     public void onInitializeClient() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
-            target = null;
-
             ScreenEvents.afterRender(screen).register((s, ctx, mouseX, mouseY, delta) ->
                     render(ctx, mouseX, mouseY));
 
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
-                if (target == null || click.button() != 0 || !inMenu(click.x(), click.y(), 0)) return true;
+                if (click.button() != 0) return true;
+                // проверяем, что клик именно по сообщению игрока
+                String target = findPlayer(MinecraftClient.getInstance(), (int) click.x(), (int) click.y());
+                if (target == null) return true;
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc.getNetworkHandler() != null) {
                     mc.getNetworkHandler().sendChatCommand(COMMAND + " " + target);
                 }
-                target = null;
                 mc.setScreen(null);
                 return false;
             });
         });
     }
 
-    private boolean inMenu(double x, double y, int pad) {
-        return x >= menuX - pad && x <= menuX + menuW + pad
-                && y >= menuY - pad && y <= menuY + MENU_H + pad;
-    }
-
     private void render(DrawContext ctx, int mouseX, int mouseY) {
         MinecraftClient mc = MinecraftClient.getInstance();
+        String name = findPlayer(mc, mouseX, mouseY);
+        if (name == null) return;
 
-        // пока мышка возле меню, оно не двигается
-        if (target == null || !inMenu(mouseX, mouseY, 12)) {
-            target = findPlayer(mc, mouseX, mouseY);
-            if (target == null) return;
-            menuW = mc.textRenderer.getWidth(label()) + 10;
-            menuX = Math.min(mouseX + 8, ctx.getScaledWindowWidth() - menuW - 2);
-            menuY = mouseY - 7;
-        }
+        Text label = Text.literal("/" + COMMAND + " " + name)
+                .setStyle(Style.EMPTY.withFont(FONT));
+        int w = mc.textRenderer.getWidth(label) + 14;
+        int h = 17;
+        int x = Math.min(mouseX + 10, ctx.getScaledWindowWidth() - w - 2);
+        int y = Math.max(mouseY - h - 2, 2);
 
-        boolean hover = inMenu(mouseX, mouseY, 0);
-        ctx.fill(menuX, menuY, menuX + menuW, menuY + MENU_H, hover ? 0xF0505068 : 0xF0181820);
-        ctx.drawTextWithShadow(mc.textRenderer, label(), menuX + 5, menuY + 3, 0xFFFFFFFF);
+        roundedRect(ctx, x, y, w, h, 6, 0xA0000000);
+        ctx.drawTextWithShadow(mc.textRenderer, label, x + 7, y + 4, 0xFFFFFFFF);
     }
 
-    private String label() {
-        return "/" + COMMAND + " " + target;
+    /** Прямоугольник с закруглёнными углами, рисуется по строкам. */
+    private void roundedRect(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            int d = row < r ? r - row : (row >= h - r ? row - (h - r - 1) : 0);
+            if (d > 0) {
+                double dy = d - 0.5;
+                inset = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
+            }
+            ctx.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
     }
 
     /** Ник игрока из сообщения под мышкой или null. */
