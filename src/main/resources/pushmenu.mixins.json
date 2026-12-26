@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.smetanik.pushmenu.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ChatHudAccessor"],
+  "client": ["ChatHudAccessor", "ChatHighlightMixin"],
   "injectors": { "defaultRequire": 1 }
 }
