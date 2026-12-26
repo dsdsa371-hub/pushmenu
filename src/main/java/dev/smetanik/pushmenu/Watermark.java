@@ -1,6 +1,5 @@
 package dev.smetanik.pushmenu;
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -43,9 +42,6 @@ public final class Watermark {
 
     public static void register() {
         load();
-        HudElementRegistry.addLast(Identifier.of("pushmenu", "watermark"),
-                (ctx, tickCounter) -> render(ctx));
-
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
 
@@ -102,7 +98,7 @@ public final class Watermark {
         return 8 + ICON + 5 + textWidth + 10;
     }
 
-    private static void render(DrawContext ctx) {
+    public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.options.hudHidden) return;
 
@@ -122,6 +118,10 @@ public final class Watermark {
         x += (targetX - x) * k;
         y += (targetY - y) * k;
         scale += (targetScale - scale) * k;
+        // доехали: ставим точно на место, чтобы картинка не дрожала
+        if (Math.abs(targetX - x) < 0.05f) x = targetX;
+        if (Math.abs(targetY - y) < 0.05f) y = targetY;
+        if (Math.abs(targetScale - scale) < 0.001f) scale = targetScale;
 
         Text text = Text.literal("Helper Mod  |  " + fps + " FPS  |  " + ping + " ms")
                 .setStyle(Style.EMPTY.withFont(FONT));
@@ -129,6 +129,11 @@ public final class Watermark {
 
         float drawX = clamp(x, 0, ctx.getScaledWindowWidth() - width() * scale);
         float drawY = clamp(y, 0, ctx.getScaledWindowHeight() - H * scale);
+
+        // выравниваем по пикселям экрана
+        float gui = (float) mc.getWindow().getScaleFactor();
+        drawX = Math.round(drawX * gui) / gui;
+        drawY = Math.round(drawY * gui) / gui;
 
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(drawX, drawY);
