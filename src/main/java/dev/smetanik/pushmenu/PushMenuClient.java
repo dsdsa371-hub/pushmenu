@@ -27,6 +27,7 @@ public class PushMenuClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Watermark.register();
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mouseX, mouseY, delta) ->
