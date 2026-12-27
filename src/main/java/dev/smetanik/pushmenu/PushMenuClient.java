@@ -2,6 +2,10 @@ package dev.smetanik.pushmenu;
 
 import dev.smetanik.pushmenu.mixin.ChatHudAccessor;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.option.KeyBinding;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
@@ -28,21 +32,27 @@ public class PushMenuClient implements ClientModInitializer {
     private static final StyleSpriteSource FONT =
             new StyleSpriteSource.Font(Identifier.of("pushmenu", "hint"));
 
-    private boolean shiftWas;
-
     @Override
     public void onInitializeClient() {
         Modules.load();
         Watermark.register();
-        // правый Shift открывает меню
+        // правый Shift открывает меню (клавишу можно сменить в настройках управления)
+        KeyBinding menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.pushmenu.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
+                KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Hud.tick(mc);
-            boolean down = InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
-            if (down && !shiftWas && mc.currentScreen == null && mc.player != null) {
-                mc.setScreen(new MenuScreen());
+            while (menuKey.wasPressed()) {
+                if (mc.currentScreen == null) mc.setScreen(new MenuScreen());
             }
-            shiftWas = down;
         });
+        // запасной способ: команда /helper
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
+                dispatcher.register(ClientCommandManager.literal("helper").executes(context -> {
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    mc.send(() -> mc.setScreen(new MenuScreen()));
+                    return 1;
+                })));
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mouseX, mouseY, delta) ->
