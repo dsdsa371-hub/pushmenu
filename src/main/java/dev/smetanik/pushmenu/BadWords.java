@@ -28,6 +28,7 @@ public final class BadWords {
     private static final String CYRILLIC = "аеорсхук";
 
     public static boolean isBad(String message) {
+        if (!Modules.HIGHLIGHT.enabled) return false;
         for (String word : message.toLowerCase().replace('ё', 'е').split("\\s+")) {
             // латинские буквы-двойники меняем только в русских словах, ники не трогаем
             if (word.matches(".*[а-я].*")) {

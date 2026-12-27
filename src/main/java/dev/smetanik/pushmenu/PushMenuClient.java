@@ -2,6 +2,9 @@ package dev.smetanik.pushmenu;
 
 import dev.smetanik.pushmenu.mixin.ChatHudAccessor;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.MinecraftClient;
@@ -25,9 +28,21 @@ public class PushMenuClient implements ClientModInitializer {
     private static final StyleSpriteSource FONT =
             new StyleSpriteSource.Font(Identifier.of("pushmenu", "hint"));
 
+    private boolean shiftWas;
+
     @Override
     public void onInitializeClient() {
+        Modules.load();
         Watermark.register();
+        // правый Shift открывает меню
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Hud.tick(mc);
+            boolean down = InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+            if (down && !shiftWas && mc.currentScreen == null && mc.player != null) {
+                mc.setScreen(new MenuScreen());
+            }
+            shiftWas = down;
+        });
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mouseX, mouseY, delta) ->
@@ -66,7 +81,7 @@ public class PushMenuClient implements ClientModInitializer {
 
     /** Ник игрока из сообщения под мышкой или null. */
     private String findPlayer(MinecraftClient mc, int mouseX, int mouseY) {
-        if (mc.getNetworkHandler() == null || mc.player == null) return null;
+        if (!Modules.PUSH.enabled || mc.getNetworkHandler() == null || mc.player == null) return null;
 
         ChatHudAccessor chat = (ChatHudAccessor) mc.inGameHud.getChatHud();
         List<ChatHudLine.Visible> lines = chat.pushmenu$getVisibleMessages();

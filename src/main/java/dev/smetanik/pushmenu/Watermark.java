@@ -56,7 +56,7 @@ public final class Watermark {
 
             ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
                 double mx = click.x(), my = click.y();
-                boolean onMark = mx >= x && mx <= x + width() * scale && my >= y && my <= y + H * scale;
+                boolean onMark = Modules.WATERMARK.enabled && mx >= x && mx <= x + width() * scale && my >= y && my <= y + H * scale;
 
                 if (sliderOpen && click.button() == 0 && onSlider(mx, my)) {
                     sliding = true;
@@ -100,7 +100,7 @@ public final class Watermark {
 
     public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden) return;
+        if (!Modules.WATERMARK.enabled || mc.player == null || mc.options.hudHidden) return;
 
         long now = System.currentTimeMillis();
         if (now - lastUpdate >= 500) {

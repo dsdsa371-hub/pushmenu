@@ -16,5 +16,6 @@ public class InGameHudMixin {
     private void pushmenu$watermark(DrawContext ctx, RenderTickCounter counter, CallbackInfo ci) {
         ctx.createNewRootLayer();
         Watermark.render(ctx);
+        dev.smetanik.pushmenu.Hud.render(ctx);
     }
 }
